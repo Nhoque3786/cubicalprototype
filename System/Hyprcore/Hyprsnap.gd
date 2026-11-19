@@ -65,9 +65,10 @@ static func snap_to_grid(core: Hyprcore, body: CharacterBody3D, force_instant: b
 		return
 
 	var delta: float = body.get_physics_process_delta_time()
+	var movement: Vector3
 
 	if force_instant or core.snap_speed <= 0.0:
-		body.global_position = target_pos
+		movement = target_pos - body.global_position
 	else:
 		# Use a frame-rate independent lerp for a smooth, snappy feel.
 		var current_depth: float = depth_direction.dot(body.global_position)
@@ -77,7 +78,12 @@ static func snap_to_grid(core: Hyprcore, body: CharacterBody3D, force_instant: b
 		if abs(new_depth - target_depth) < 0.001:
 			new_depth = target_depth
 
-		body.global_position += depth_direction * (new_depth - current_depth)
+		movement = depth_direction * (new_depth - current_depth)
+
+	var collision := KinematicCollision3D.new()
+	if body.test_move(body.global_transform, movement, collision):
+		movement = collision.get_travel()
+	body.global_position += movement
 
 
 # Searches a volume around the player for the best grid cell to snap to.

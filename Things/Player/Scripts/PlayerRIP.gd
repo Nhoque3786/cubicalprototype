@@ -34,6 +34,12 @@ func check_death() -> bool:
 	if player.global_position.y < player.death_y_threshold:
 		trigger_death()
 		return true
+
+	if player.hyprcore != null:
+		var block_grid: BlockGridMap = player.hyprcore.get_block_grid_map()
+		if block_grid != null and block_grid.is_touching_deadly(player):
+			trigger_death()
+			return true
 	return false
 
 func update_safe_position(is_on_floor_now: bool, delta: float) -> void:
@@ -73,6 +79,8 @@ func _compute_safe_position() -> Variant:
 		return null
 
 	var cell: Vector3i = floor_cell
+	if grid is BlockGridMap and (grid as BlockGridMap).is_cell_deadly(cell):
+		return null
 	var cell_size: Vector3 = grid.cell_size
 	# Center horizontally on the block; keep our actual standing height.
 	local_in_grid.x = (float(cell.x) + 0.5) * cell_size.x
@@ -102,6 +110,8 @@ func trigger_death() -> void:
 	if _is_dead:
 		return
 	_is_dead = true
+	if player.climb != null and player.climb.is_climbing:
+		player.climb.release("none")
 	player.current_state = Player.State.DEAD
 	player.velocity = Vector3.ZERO
 	player.died.emit()

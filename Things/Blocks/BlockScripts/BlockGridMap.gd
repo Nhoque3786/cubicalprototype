@@ -1,0 +1,102 @@
+﻿class_name BlockGridMap
+extends GridMap
+
+@export var block_catalog: BlockCatalog
+
+# OPTIONAL: Override the block data for specific cells in the level
+@export var cell_overide: Dictionary[Vector3i, BlockData] = {}
+
+var _data_by_id: Dictionary[int, BlockData] = {}
+
+func _ready() -> void:
+	_build_lookup()
+
+func _build_lookup() -> void:
+	_data_by_id.clear()
+	if block_catalog == null or mesh_library == null:
+		return
+	for data: BlockData in block_catalog.blocks:
+		if data == null:
+			continue
+		if data.block_name.is_empty():
+			continue
+		var item_id: int = mesh_library.find_item_by_name(data.block_name)
+		if item_id != INVALID_CELL_ITEM:
+			_data_by_id[item_id] = data
+		else:
+			push_warning("BlockData with name '%s' not found in MeshLibrary" % data.block_name)
+
+## Returns BlockData from a cell position in the gridmap (Vector3i)
+func get_cell_data(cell: Vector3i) -> BlockData:
+	if cell_overide.has(cell):
+		return cell_overide[cell]
+	var item_id: int = get_cell_item(cell)
+	if item_id == INVALID_CELL_ITEM:
+		return null
+	return _data_by_id.get(item_id, null)
+
+## Returns BlockData from a global position in 3D (Example: Colision Point)
+func get_cell_data_from_global(global_position: Vector3) -> BlockData:
+	var cell: Vector3i = local_to_map(to_local(global_position))
+	return get_cell_data(cell)
+
+func is_cell_solid(cell: Vector3i) -> bool:
+	var data: BlockData = get_cell_data(cell)
+	return data != null and data.solid
+func is_cell_climbable(cell: Vector3i) -> bool:
+	var data: BlockData = get_cell_data(cell)
+	return data != null and data.climbable
+func is_cell_deadly(cell: Vector3i) -> bool:
+	var data: BlockData = get_cell_data(cell)
+	return data != null and data.deadly
+
+## Returns BlockData for the cell hit by a KinematicCollision3D (nudging into the block along -normal).
+func get_collision_block_data(col: KinematicCollision3D) -> BlockData:
+	if col == null or col.get_collider() != self:
+		return null
+	var hit_point: Vector3 = col.get_position() - col.get_normal() * 0.1
+	return get_cell_data_from_global(hit_point)
+
+## Returns BlockData for the floor block beneath a CharacterBody3D (or null if none).
+func get_floor_block_data(body: CharacterBody3D) -> BlockData:
+	if body == null:
+		return null
+	var saw_floor_collision: bool = false
+	for i in body.get_slide_collision_count():
+		var col: KinematicCollision3D = body.get_slide_collision(i)
+		if col != null and col.get_normal().y > 0.5:
+			saw_floor_collision = true
+			var data: BlockData = get_collision_block_data(col)
+			if data != null:
+				return data
+	if saw_floor_collision or not body.is_on_floor():
+		return null
+	var below_pos: Vector3 = body.global_position - Vector3(0.0, 0.6, 0.0)
+	return get_cell_data_from_global(below_pos)
+
+## Returns BlockData for a wall block touched by a CharacterBody3D (or null if none).
+func get_wall_block_data(body: CharacterBody3D) -> BlockData:
+	if body == null:
+		return null
+	for i in body.get_slide_collision_count():
+		var col: KinematicCollision3D = body.get_slide_collision(i)
+		if col != null and absf(col.get_normal().y) <= 0.5:
+			var data: BlockData = get_collision_block_data(col)
+			if data != null:
+				return data
+	return null
+
+## Returns true if the CharacterBody3D is colliding with or standing on any deadly block.
+func is_touching_deadly(body: CharacterBody3D) -> bool:
+	if body == null:
+		return false
+	for i in body.get_slide_collision_count():
+		var col: KinematicCollision3D = body.get_slide_collision(i)
+		var data: BlockData = get_collision_block_data(col)
+		if data != null and data.deadly:
+			return true
+	if body.is_on_floor():
+		var floor_data: BlockData = get_floor_block_data(body)
+		if floor_data != null and floor_data.deadly:
+			return true
+	return false

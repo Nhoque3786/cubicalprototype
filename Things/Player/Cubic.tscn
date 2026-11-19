@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://danjkgpgpc651"]
 
-[ext_resource type="Script" uid="uid://ddbds3ketewo5" path="res://Things/Player/Scripts/player.gd" id="1_gliux"]
+[ext_resource type="Script" uid="uid://dfbqlgys62q5w" path="res://Things/Player/Scripts/player.gd" id="1_gliux"]
 [ext_resource type="SpriteFrames" uid="uid://byaq7t2l6yuqm" path="res://Things/Player/cubic.ase" id="2_cuj6l"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_10aga"]

@@ -61,15 +61,26 @@ func handle_horizontal_movement(move_dir: Vector3, input_h: float, delta: float)
 	if input_h != 0:
 		current_h_vel = move_toward(current_h_vel, input_h * player.speed, player.acceleration * delta)
 	else:
-		current_h_vel = move_toward(current_h_vel, 0.0, player.friction * delta)
+		current_h_vel = move_toward(current_h_vel, 0.0, player.friction * _get_friction_multiplier() * delta)
 
 	player.velocity = (move_dir * current_h_vel) + (Vector3.UP * player.velocity.y)
 
 func apply_friction(move_dir: Vector3, delta: float) -> void:
 	var current_h_vel: float = player.velocity.dot(move_dir)
 
-	current_h_vel = move_toward(current_h_vel, 0.0, player.friction * delta)
+	current_h_vel = move_toward(current_h_vel, 0.0, player.friction * _get_friction_multiplier() * delta)
 	player.velocity = (move_dir * current_h_vel) + (Vector3.UP * player.velocity.y)
+
+func _get_friction_multiplier() -> float:
+	if not player.is_on_floor() or player.hyprcore == null:
+		return 1.0
+	var block_grid: BlockGridMap = player.hyprcore.get_block_grid_map()
+	if block_grid == null:
+		return 1.0
+	var floor_data: BlockData = block_grid.get_floor_block_data(player)
+	if floor_data == null:
+		return 1.0
+	return 1.0 - clampf(floor_data.slippery, 0.0, 0.95)
 
 func apply_gravity(delta: float) -> void:
 	player.velocity.y -= player.gravity * delta

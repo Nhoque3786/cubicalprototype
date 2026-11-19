@@ -37,6 +37,7 @@ var current_state: State = State.IDLE
 
 # Components
 var movement: PlayerMovement
+var climb: PlayerClimb
 var rip: PlayerRIP
 var animator: PlayerAnimator
 var ghost: PlayerGhost
@@ -70,6 +71,11 @@ func _ready() -> void:
 		movement = PlayerMovement.new()
 		movement.name = "PlayerMovement"
 		add_child(movement)
+	climb = find_child("PlayerClimb", false, false) as PlayerClimb
+	if climb == null:
+		climb = PlayerClimb.new()
+		climb.name = "PlayerClimb"
+		add_child(climb)
 
 	# If no RIP component exists, try to find it or create it
 	rip = find_child("PlayerRIP", true, false) as PlayerRIP
@@ -102,13 +108,34 @@ func _physics_process(delta: float) -> void:
 
 	var input_h: float = Input.get_axis(&"move_left", &"move_right")
 	var did_jump: bool = false
+	if current_state != State.CLIMBING and current_state != State.ROTATING and Input.is_action_just_pressed(&"move_up"):
+		climb.grab()
 
 	match current_state:
 		State.ROTATING:
 			movement.apply_friction(h_dir, delta)
 		State.CLIMBING:
-			# TODO: Implement climbing logic (after i actually make the climbing sprite/climbables)
-			pass
+			# Try to grab if not already climbing
+			if not climb.is_climbing:
+				climb.grab()
+			if climb.is_climbing:
+				climb.update_climb_movement(delta)
+			if not climb.is_climbing:
+				# Lost contact or failed to grab — fall back to AIR physics
+				current_state = State.AIR
+				movement.apply_gravity(delta)
+				movement.handle_horizontal_movement(h_dir, input_h, delta)
+			else:
+				# Check for jump off
+				if Input.is_action_just_pressed(&"jump"):
+					climb.release("jump")
+					movement.jump_buffer_timer = 0.0
+					movement.coyote_timer = 0.0
+				# Check for drop down
+				elif Input.is_action_just_pressed(&"climb_drop"):
+					climb.release("drop")
+					movement.jump_buffer_timer = 0.0
+					movement.coyote_timer = 0.0
 		_: # Ground states (IDLE, MOVING) and AIR
 			movement.handle_horizontal_movement(h_dir, input_h, delta)
 			movement.apply_gravity(delta)
@@ -116,6 +143,8 @@ func _physics_process(delta: float) -> void:
 			movement.handle_variable_jump()
 
 	move_and_slide()
+	if rip.check_death():
+		return
 	var is_on_floor_now: bool = is_on_floor()
 	var just_landed: bool = not was_on_floor and is_on_floor_now
 
@@ -142,7 +171,13 @@ func _update_state(h_dir: Vector3) -> void:
 		return
 
 	if hyprcore and hyprcore.is_rotating:
+		if climb and climb.is_climbing:
+			climb.release("none")
 		current_state = State.ROTATING
+		return
+
+	# Preserve CLIMBING state — don't overwrite it with AIR/MOVING/IDLE
+	if current_state == State.CLIMBING:
 		return
 
 	if not is_on_floor():
@@ -155,6 +190,8 @@ func _update_state(h_dir: Vector3) -> void:
 			current_state = State.IDLE
 
 func _on_rotation_finished() -> void:
+	if climb and (climb.is_climbing or current_state == State.CLIMBING):
+		climb.release("none")
 	# The level (our parent) just spun; cancel the inherited rotation so the
 	# thin side of the collision box keeps facing the camera.
 	_align_to_world()
@@ -170,3 +207,12 @@ func _on_rotation_finished() -> void:
 # arcs along with the spin), but the collider never rotates into the depth axis.
 func _align_to_world() -> void:
 	global_rotation = Vector3.ZERO
+
+func is_touching_climbable_wall() -> bool:
+	if hyprcore == null:
+		return false
+	var block_grid: BlockGridMap = hyprcore.get_block_grid_map()
+	if block_grid == null:
+		return false
+	var wall_data: BlockData = block_grid.get_wall_block_data(self)
+	return wall_data != null and wall_data.climbable

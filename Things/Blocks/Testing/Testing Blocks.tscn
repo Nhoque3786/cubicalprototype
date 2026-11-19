@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://co66kckjucwp6"]
+[gd_scene format=3 uid="uid://co66kckjucwp6"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_white"]
 
@@ -22,36 +22,36 @@ albedo_color = Color(0, 0, 1, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_blue"]
 material = SubResource("StandardMaterial3D_blue")
 
-[node name="TestingLibrary" type="Node3D"]
+[node name="TestingLibrary" type="Node3D" unique_id=1742927659]
 
-[node name="WhiteBlock" type="MeshInstance3D" parent="."]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=891266952]
 mesh = SubResource("BoxMesh_white")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="WhiteBlock"]
+[node name="StaticBody3D" type="StaticBody3D" parent="Ground" unique_id=1570631985]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WhiteBlock/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/StaticBody3D" unique_id=1532238202]
 shape = SubResource("BoxShape_common")
 
-[node name="RedBlock" type="MeshInstance3D" parent="."]
+[node name="RedBlock" type="MeshInstance3D" parent="." unique_id=1412428039]
 mesh = SubResource("BoxMesh_red")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="RedBlock"]
+[node name="StaticBody3D" type="StaticBody3D" parent="RedBlock" unique_id=1073927218]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="RedBlock/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RedBlock/StaticBody3D" unique_id=649751845]
 shape = SubResource("BoxShape_common")
 
-[node name="GreenBlock" type="MeshInstance3D" parent="."]
+[node name="Climbable" type="MeshInstance3D" parent="." unique_id=1109850566]
 mesh = SubResource("BoxMesh_green")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="GreenBlock"]
+[node name="StaticBody3D" type="StaticBody3D" parent="Climbable" unique_id=1523422996]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GreenBlock/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Climbable/StaticBody3D" unique_id=1347427183]
 shape = SubResource("BoxShape_common")
 
-[node name="BlueBlock" type="MeshInstance3D" parent="."]
+[node name="BlueBlock" type="MeshInstance3D" parent="." unique_id=1437449823]
 mesh = SubResource("BoxMesh_blue")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="BlueBlock"]
+[node name="StaticBody3D" type="StaticBody3D" parent="BlueBlock" unique_id=771686989]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BlueBlock/StaticBody3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlueBlock/StaticBody3D" unique_id=149698945]
 shape = SubResource("BoxShape_common")

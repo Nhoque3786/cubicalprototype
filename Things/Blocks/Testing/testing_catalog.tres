@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BlockCatalog" format=3 uid="uid://c3k813tli1w2f"]
+
+[ext_resource type="Script" uid="uid://qhtbdlwq1f12" path="res://Things/Blocks/BlockScripts/BlockData.gd" id="1_block_data"]
+[ext_resource type="Script" uid="uid://cmqjpc261rmh6" path="res://Things/Blocks/BlockScripts/BlockCatalog.gd" id="2_block_catalog"]
+
+[sub_resource type="Resource" id="Resource_white_block"]
+script = ExtResource("1_block_data")
+block_name = "WhiteBlock"
+
+[sub_resource type="Resource" id="Resource_red_block"]
+script = ExtResource("1_block_data")
+block_name = "RedBlock"
+deadly = true
+
+[sub_resource type="Resource" id="Resource_green_block"]
+script = ExtResource("1_block_data")
+block_name = "GreenBlock"
+climbable = true
+
+[sub_resource type="Resource" id="Resource_blue_block"]
+script = ExtResource("1_block_data")
+block_name = "BlueBlock"
+slippery = 0.85
+
+[resource]
+script = ExtResource("2_block_catalog")
+blocks = Array[ExtResource("1_block_data")]([SubResource("Resource_white_block"), SubResource("Resource_red_block"), SubResource("Resource_green_block"), SubResource("Resource_blue_block")])

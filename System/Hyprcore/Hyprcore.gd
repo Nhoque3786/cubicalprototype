@@ -98,6 +98,9 @@ func get_grid_map() -> GridMap:
 	grid_map = level_node.find_child("GridMap", true, false) as GridMap
 	return grid_map
 
+func get_block_grid_map() -> BlockGridMap:
+	return get_grid_map() as BlockGridMap
+
 func get_player() -> CharacterBody3D:
 	if not is_inside_tree():
 		return null

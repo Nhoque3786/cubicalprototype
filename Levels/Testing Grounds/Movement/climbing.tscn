@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://dvawp8trj7chd"]
+
+[ext_resource type="Script" uid="uid://cqn503nr5wl1t" path="res://System/Hyprcore/Hyprcore.gd" id="1_5b6v6"]
+[ext_resource type="PackedScene" uid="uid://bxp62fmgyw0at" path="res://System/Hyprcore/Camera/Camera.tscn" id="2_ylrmj"]
+[ext_resource type="Script" uid="uid://0du7oluuesow" path="res://Things/Blocks/BlockScripts/BlockGridMap.gd" id="3_brte1"]
+[ext_resource type="MeshLibrary" uid="uid://dk6dhovveardr" path="res://Things/Blocks/Testing/testingblocks.tres" id="3_uke7r"]
+[ext_resource type="Resource" uid="uid://c3k813tli1w2f" path="res://Things/Blocks/Testing/testing_catalog.tres" id="4_fhbrh"]
+[ext_resource type="PackedScene" uid="uid://danjkgpgpc651" path="res://Things/Player/Cubic.tscn" id="5_vb3k2"]
+
+[sub_resource type="Environment" id="Environment_18icj"]
+background_mode = 1
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+
+[node name="World" type="Node3D" unique_id=916488818]
+
+[node name="Hyprcore" type="Node3D" parent="." unique_id=1412586734 node_paths=PackedStringArray("level_node")]
+script = ExtResource("1_5b6v6")
+level_node = NodePath("../Level")
+
+[node name="Level" type="Node3D" parent="." unique_id=1681891380]
+
+[node name="GridMap" type="GridMap" parent="Level" unique_id=1822044828]
+mesh_library = ExtResource("3_uke7r")
+cell_size = Vector3(1, 1, 1)
+cell_octant_size = 4
+data = {
+"cells": PackedInt32Array(0, 0, 524288, 1, 0, 524288, 65535, 0, 0, 65534, 0, 0, 65533, 0, 0, 2, 0, 0, 65538, 65535, 2, 65537, 65535, 2, 65536, 65535, 524290, 131071, 65535, 524290, 131070, 65535, 524290, 131069, 65535, 524290, 196605, 65535, 524290, 196606, 65535, 524290, 196607, 65535, 524290, 131072, 65535, 524290, 131073, 65535, 524290, 131074, 65535, 524290, 196610, 65535, 524290, 196609, 65535, 524290, 196608, 65535, 524290, 262143, 65535, 524290, 262142, 65535, 524290, 262141, 65535, 524290, 262146, 65535, 524290, 262145, 65535, 524290, 262144, 65535, 524290, 327679, 65535, 524290, 327678, 65535, 524290, 327677, 65535, 524290)
+}
+script = ExtResource("3_brte1")
+block_catalog = ExtResource("4_fhbrh")
+metadata/_editor_floor_ = Vector3(0, 1, -1)
+
+[node name="Cubic" parent="Level" unique_id=1993453551 instance=ExtResource("5_vb3k2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.50627744, 1.4511102, 0.4910345)
+
+[node name="Enviroment" type="WorldEnvironment" parent="." unique_id=1317213428]
+environment = SubResource("Environment_18icj")
+
+[node name="Camera" parent="." unique_id=13397179 node_paths=PackedStringArray("target") instance=ExtResource("2_ylrmj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 11)
+target = NodePath("../Level/Cubic")
