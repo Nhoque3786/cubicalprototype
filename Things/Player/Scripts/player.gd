@@ -115,27 +115,30 @@ func _physics_process(delta: float) -> void:
 		State.ROTATING:
 			movement.apply_friction(h_dir, delta)
 		State.CLIMBING:
-			# Try to grab if not already climbing
-			if not climb.is_climbing:
-				climb.grab()
-			if climb.is_climbing:
-				climb.update_climb_movement(delta)
-			if not climb.is_climbing:
-				# Lost contact or failed to grab — fall back to AIR physics
-				current_state = State.AIR
-				movement.apply_gravity(delta)
-				movement.handle_horizontal_movement(h_dir, input_h, delta)
+			if hyprcore != null and hyprcore.is_rotating:
+				velocity = Vector3.ZERO
 			else:
-				# Check for jump off
-				if Input.is_action_just_pressed(&"jump"):
-					climb.release("jump")
-					movement.jump_buffer_timer = 0.0
-					movement.coyote_timer = 0.0
-				# Check for drop down
-				elif Input.is_action_just_pressed(&"climb_drop"):
-					climb.release("drop")
-					movement.jump_buffer_timer = 0.0
-					movement.coyote_timer = 0.0
+				# Try to grab if not already climbing
+				if not climb.is_climbing:
+					climb.grab()
+				if climb.is_climbing:
+					climb.update_climb_movement(delta)
+				if not climb.is_climbing:
+					# Lost contact or failed to grab — fall back to AIR physics
+					current_state = State.AIR
+					movement.apply_gravity(delta)
+					movement.handle_horizontal_movement(h_dir, input_h, delta)
+				else:
+					# Check for jump off
+					if Input.is_action_just_pressed(&"jump"):
+						climb.release("jump")
+						movement.jump_buffer_timer = 0.0
+						movement.coyote_timer = 0.0
+					# Check for drop down
+					elif Input.is_action_just_pressed(&"climb_drop"):
+						climb.release("drop")
+						movement.jump_buffer_timer = 0.0
+						movement.coyote_timer = 0.0
 		_: # Ground states (IDLE, MOVING) and AIR
 			movement.handle_horizontal_movement(h_dir, input_h, delta)
 			movement.apply_gravity(delta)
@@ -154,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	rip.update_safe_position(is_on_floor_now, delta)
 
 	var is_moving: bool = velocity.length_squared() > 0.01
-	if hyprcore and not hyprcore.is_rotating:
+	if hyprcore and not hyprcore.is_rotating and not climb.is_climbing:
 		if is_moving or just_landed or did_jump:
 			hyprcore.snap_to_grid(self)
 
@@ -172,8 +175,10 @@ func _update_state(h_dir: Vector3) -> void:
 
 	if hyprcore and hyprcore.is_rotating:
 		if climb and climb.is_climbing:
-			climb.release("none")
-		current_state = State.ROTATING
+			velocity = Vector3.ZERO
+			current_state = State.CLIMBING
+		else:
+			current_state = State.ROTATING
 		return
 
 	# Preserve CLIMBING state — don't overwrite it with AIR/MOVING/IDLE
@@ -190,14 +195,15 @@ func _update_state(h_dir: Vector3) -> void:
 			current_state = State.IDLE
 
 func _on_rotation_finished() -> void:
-	if climb and (climb.is_climbing or current_state == State.CLIMBING):
-		climb.release("none")
+	var was_climbing: bool = climb != null and climb.is_climbing
 	# The level (our parent) just spun; cancel the inherited rotation so the
 	# thin side of the collision box keeps facing the camera.
 	_align_to_world()
 	if movement:
 		movement.update_cached_directions()
-	if hyprcore:
+	if was_climbing:
+		climb.on_world_rotated()
+	elif hyprcore:
 		# assume_grounded: is_on_floor() is stale right after a rotation
 		# (we haven't run a physics step at the new position yet), so we
 		# force grounded depth priority to avoid floating onto the wrong plane.

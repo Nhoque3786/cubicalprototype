@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://danjkgpgpc651" path="res://Things/Player/Cubic.tscn" id="3_ga2a5"]
 [ext_resource type="PackedScene" uid="uid://bxp62fmgyw0at" path="res://System/Hyprcore/Camera/Camera.tscn" id="4_c6uyu"]
 [ext_resource type="Script" uid="uid://0du7oluuesow" path="res://Things/Blocks/BlockScripts/BlockGridMap.gd" id="5_blkmap"]
-[ext_resource type="Resource" path="res://Things/Blocks/Testing/testing_catalog.tres" id="6_catlg"]
+[ext_resource type="Resource" uid="uid://c3k813tli1w2f" path="res://Things/Blocks/Testing/testing_catalog.tres" id="6_catlg"]
 
 [sub_resource type="Environment" id="Environment_18icj"]
 background_mode = 1
@@ -21,13 +21,13 @@ level_node = NodePath("../Level")
 [node name="Level" type="Node3D" parent="." unique_id=1681891380]
 
 [node name="GridMap" type="GridMap" parent="Level" unique_id=1822044828]
-script = ExtResource("5_blkmap")
 mesh_library = ExtResource("2_57kbe")
 cell_size = Vector3(1, 1, 1)
 cell_octant_size = 4
 data = {
 "cells": PackedInt32Array(65534, 65534, 524288, 65535, 65534, 524288, 0, 0, 524288, 1, 0, 524288, 4, 4, 524288, 5, 4, 524288, 6, 2, 524288, 7, 2, 524288, 65528, 65530, 524288, 65529, 65530, 524288, 65530, 65532, 524288, 65531, 65532, 524288)
 }
+script = ExtResource("5_blkmap")
 block_catalog = ExtResource("6_catlg")
 metadata/_editor_floor_ = Vector3(0, 0, 0)
 

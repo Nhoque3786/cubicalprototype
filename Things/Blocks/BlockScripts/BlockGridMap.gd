@@ -6,6 +6,8 @@ extends GridMap
 # OPTIONAL: Override the block data for specific cells in the level
 @export var cell_overide: Dictionary[Vector3i, BlockData] = {}
 
+const INVALID_CELL: Vector3i = Vector3i(2147483647, 2147483647, 2147483647)
+
 var _data_by_id: Dictionary[int, BlockData] = {}
 
 func _ready() -> void:
@@ -28,6 +30,8 @@ func _build_lookup() -> void:
 
 ## Returns BlockData from a cell position in the gridmap (Vector3i)
 func get_cell_data(cell: Vector3i) -> BlockData:
+	if cell == INVALID_CELL:
+		return null
 	if cell_overide.has(cell):
 		return cell_overide[cell]
 	var item_id: int = get_cell_item(cell)
@@ -50,12 +54,18 @@ func is_cell_deadly(cell: Vector3i) -> bool:
 	var data: BlockData = get_cell_data(cell)
 	return data != null and data.deadly
 
+## Returns the cell hit by a KinematicCollision3D, or INVALID_CELL if the collider is not this grid.
+func get_collision_cell(col: KinematicCollision3D) -> Vector3i:
+	if col == null or col.get_collider() != self:
+		return INVALID_CELL
+	var hit_point: Vector3 = col.get_position() - col.get_normal() * 0.1
+	return local_to_map(to_local(hit_point))
+
 ## Returns BlockData for the cell hit by a KinematicCollision3D (nudging into the block along -normal).
 func get_collision_block_data(col: KinematicCollision3D) -> BlockData:
 	if col == null or col.get_collider() != self:
 		return null
-	var hit_point: Vector3 = col.get_position() - col.get_normal() * 0.1
-	return get_cell_data_from_global(hit_point)
+	return get_cell_data(get_collision_cell(col))
 
 ## Returns BlockData for the floor block beneath a CharacterBody3D (or null if none).
 func get_floor_block_data(body: CharacterBody3D) -> BlockData:
