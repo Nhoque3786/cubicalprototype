@@ -5,7 +5,7 @@ Cubic is a yellowish cuboid who always lived a peaceful life on its own, but the
 ## This is the Prototype Edition!
 This project is a game I'm currently making for learning how to make games and for the 100% love I have for the concept the original game has! Plus it's been what, 15 years?
 
-Still at a very early stage, so expect things to be broken as frick! I'm busy fleshing out the story and levels, plus thinking about what twists to add to the mechanics. Check TODO.md to see what I'm up to.
+Still at a very early stage, so expect things to be broken as frick! I'm busy fleshing out the story and levels, plus thinking about what twists to add to the mechanics.
 
 ## What will happen when I finish this?
 I'm planning to launch as a webgame on Newgrounds after everything is good to show the concept of the "story" and stuff, kinda like a little demo. Probably it will have a small size of bytes to collect (something like 16.)

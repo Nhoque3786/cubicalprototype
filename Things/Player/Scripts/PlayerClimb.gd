@@ -6,7 +6,7 @@ enum ClimbMode { NONE, SIDE, BACKGROUND }
 signal climb_mode_changed(mode: ClimbMode)
 
 var player: Player
-
+# TODO: Clean the code and optimize it later if possible
 @export_group("Climbing")
 @export var climb_speed: float = 4.0
 @export var climb_jump_power: float = 6.0

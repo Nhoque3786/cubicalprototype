@@ -14,6 +14,7 @@ signal respawned
 @export var hyprcore: Hyprcore
 
 @export_group("Movement")
+# TODO: add a way for levels to control these variables
 @export var speed: float = 6.0
 @export var acceleration: float = 60.0
 @export var friction: float = 50.0

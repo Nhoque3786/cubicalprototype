@@ -25,6 +25,7 @@ class_name PlayerAnimator
 @export var anim_turn: StringName = &"Turn"
 @export var anim_stretch: StringName = &"stretch"
 @export var anim_fall: StringName = &"fall"
+# TODO: Implement climbing related animations after I'm done with sprite sheeting and climbing systemm
 
 # Blink system
 @export_group("Blink Settings")
