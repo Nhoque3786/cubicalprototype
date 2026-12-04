@@ -25,8 +25,8 @@ var target_rotation_y_deg: float = 0.0
 @export var snap_speed: float = 0.0
 @export_range(32, 512) var search_depth_radius: int = 32
 enum DepthPriority { NEAREST, FRONTMOST, BEHINDMOST }
-@export var grounded_depth_priority: DepthPriority = DepthPriority.NEAREST
-@export var airborne_depth_priority: DepthPriority = DepthPriority.BEHINDMOST
+@export var grounded_depth_priority: DepthPriority = DepthPriority.FRONTMOST
+@export var airborne_depth_priority: DepthPriority = DepthPriority.FRONTMOST
 
 enum WorldSide {NORTH, EAST, SOUTH, WEST}
 @export_group("Orientation State")

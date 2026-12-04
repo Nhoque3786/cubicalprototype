@@ -39,9 +39,39 @@ func get_cell_data(cell: Vector3i) -> BlockData:
 		return null
 	return _data_by_id.get(item_id, null)
 
+## Returns whether an occupied cell can be used as a snap target.
+func is_cell_snap_target(cell: Vector3i) -> bool:
+	if cell == INVALID_CELL:
+		return false
+	var item_id: int = get_cell_item(cell)
+	if item_id == INVALID_CELL_ITEM:
+		return false
+	var data: BlockData = _get_cell_data_for_occupied_cell(cell, item_id)
+	return data == null or data.is_snap_target()
+
+## Returns whether an occupied cell can be used as a safe floor.
+func is_cell_safe_floor(cell: Vector3i) -> bool:
+	if cell == INVALID_CELL:
+		return false
+	var item_id: int = get_cell_item(cell)
+	if item_id == INVALID_CELL_ITEM:
+		return false
+	var data: BlockData = _get_cell_data_for_occupied_cell(cell, item_id)
+	return data == null or data.is_safe_floor()
+
+## Returns whether a cell's BlockData matches the given type.
+func is_cell_of_type(cell: Vector3i, type: BlockData.blocktype) -> bool:
+	var data: BlockData = get_cell_data(cell)
+	return data != null and data.type == type
+
+func _get_cell_data_for_occupied_cell(cell: Vector3i, item_id: int) -> BlockData:
+	if cell_overide.has(cell):
+		return cell_overide[cell]
+	return _data_by_id.get(item_id, null)
+
 ## Returns BlockData from a global position in 3D (Example: Colision Point)
-func get_cell_data_from_global(global_position: Vector3) -> BlockData:
-	var cell: Vector3i = local_to_map(to_local(global_position))
+func get_cell_data_from_global(world_position: Vector3) -> BlockData:
+	var cell: Vector3i = local_to_map(to_local(world_position))
 	return get_cell_data(cell)
 
 func is_cell_solid(cell: Vector3i) -> bool:

@@ -79,7 +79,7 @@ func _compute_safe_position() -> Variant:
 		return null
 
 	var cell: Vector3i = floor_cell
-	if grid is BlockGridMap and (grid as BlockGridMap).is_cell_deadly(cell):
+	if grid is BlockGridMap and not (grid as BlockGridMap).is_cell_safe_floor(cell):
 		return null
 	var cell_size: Vector3 = grid.cell_size
 	# Center horizontally on the block; keep our actual standing height.
@@ -91,8 +91,8 @@ func _compute_safe_position() -> Variant:
 		return level_node.to_local(world_centered)
 	return world_centered
 
-# Searches straight down from Cubic for the nearest solid gridmap cell, returning
-# its Vector3i coords (or null if none within reach).
+# Searches down for the nearest support cell (or any occupied cell on a plain GridMap),
+# returning null if a deadly cell comes first or no support is within reach.
 func _find_floor_cell(grid: GridMap, local_in_grid: Vector3) -> Variant:
 	var start_cell: Vector3i = grid.local_to_map(local_in_grid)
 	var cell_size_y: float = max(grid.cell_size.y, 0.001)
@@ -100,9 +100,16 @@ func _find_floor_cell(grid: GridMap, local_in_grid: Vector3) -> Variant:
 	if player.hyprcore != null:
 		search_down = int(ceil(player.hyprcore.max_floor_snap_height / cell_size_y)) + 2
 
+	var block_grid: BlockGridMap = grid as BlockGridMap
 	for dy in range(0, search_down + 1):
 		var c: Vector3i = Vector3i(start_cell.x, start_cell.y - dy, start_cell.z)
-		if grid.get_cell_item(c) != GridMap.INVALID_CELL_ITEM:
+		if grid.get_cell_item(c) == GridMap.INVALID_CELL_ITEM:
+			continue
+		if block_grid == null:
+			return c
+		if block_grid.is_cell_deadly(c):
+			return null
+		if block_grid.is_cell_snap_target(c):
 			return c
 	return null
 

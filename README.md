@@ -29,7 +29,7 @@ Mostly, *Open Source* Software!
 
 ### Code Editors / IDEs
  - [Zed](https://zed.dev/)
- - [Jetbrains Rider](https://www.jetbrains.com/rider/)
+ - [JetBrains Rider](https://www.jetbrains.com/rider/)
 
  ## Special thanks to:
  - [0x45454545](https://github.com/0x45454545) for giving support and help with some code/thinking, and also for actually making me kickstarting this thing in the first place!

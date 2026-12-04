@@ -20,7 +20,7 @@ config/icon="uid://cidfeuejcbte1"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg")
+enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addons/bbmodel-importer/plugin.cfg")
 
 [file_customization]
 
