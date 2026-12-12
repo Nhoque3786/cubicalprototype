@@ -21,6 +21,7 @@ Hyprcore manages the 90-degree rotations that define the game's perspective shif
 ### 2. Hyprgrid (Grid Snapping)
 To prevent players from falling off or being misaligned after a "reality shift," Hyprcore includes a dual-layer snapping system.
 - **Dual-Layer Snapping:** First attempts to snap to a `GridMap` lane; if no valid lane is found, it falls back to raycasting against solid level geometry.
+- **Block-Aware Support:** A `BlockGridMap` uses each occupied cell's snap-support rule for both lane search and ray hits; per-cell overrides are respected. Occupied cells without block data remain eligible, and ordinary `GridMap` behavior is unchanged.
 - **View-Depth Alignment:** Snaps along the camera's depth axis instead of assuming world `Z` is always the active depth lane.
 - **Smart Lane Detection:** Dynamically calculates depth lane tolerance based on actual `GridMap` cell size, ensuring precise alignment.
 - **Infinite Depth Snapping:** Searches deep into the camera's projection to allow Cubic to stand on any visible platform.
@@ -57,17 +58,23 @@ The system keeps track of the current world orientation using a 4-state enum (`W
 | `Vertical Offsets` | Array of Y-offsets for the raycast snapping system to ensure detection across the player's height. |
 | `Projected Snap Tolerance` | How close Cubic's screen-space horizontal position must be to a projected cell center. |
 | `Max Floor Snap Height` | Maximum height above a cell where Cubic can still snap to that cell's depth lane. |
-| `Snap Speed` | Speed of the depth interpolation. Set to `0` for instant snapping (default: 24.0). |
-| `Search Depth Radius` | Number of cells to search along the depth axis for alignment (default: 64). |
-| `Grounded Depth Priority` | Which depth lane to choose while Cubic is on the floor. Defaults to `NEAREST`. |
-| `Airborne Depth Priority` | Which depth lane to choose while Cubic is jumping/falling. Defaults to `BEHINDMOST`. |
+| `Snap Speed` | Speed of the depth interpolation. Set to `0` for instant snapping (default: `0.0`). |
+| `Search Depth Radius` | Number of cells to search along the depth axis for alignment (default: `32`). |
+| `Grounded Depth Priority` | Which depth lane to choose while Cubic is on the floor. Defaults to `NEAREST` (`FRONTMOST` breaks side climbing). |
+| `Airborne Depth Priority` | Which depth lane to choose while Cubic is jumping/falling. Defaults to `FRONTMOST`. |
+| `Min Camera Snap Distance` | Minimum distance along the depth axis from the camera required for a snap lane (default: `1.0`). |
 
 ## Public API
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `snap_to_grid(body, force_instant)` | `void` | Snaps a `CharacterBody3D` to the correct depth lane. `force_instant` (bool) toggles interpolation. |
+| `snap_to_grid(body, force_instant, assume_grounded)` | `void` | Snaps a `CharacterBody3D` to the correct depth lane. `force_instant` toggles interpolation; `assume_grounded` forces grounded depth priority when `is_on_floor()` is stale. |
+| `set_world_side_instant(side)` | `void` | Snaps the world rotation immediately to the given `WorldSide` without tweening. |
+| `is_body_occluded(body, aim_height, mask)` | `bool` | Returns `true` if world geometry blocks the camera's line of sight to `body` at `aim_height`. |
+| `find_front_visible_depth(body)` | `Variant` | Returns the depth offset (`float`) to the frontmost visible, clear, flush-floor lane ahead of `body`, or `null`. |
+| `snap_forward_to_visible(body)` | `bool` | Immediately snaps `body` to `find_front_visible_depth(body)` if a valid lane exists. |
 | `get_grid_map()` | `GridMap` | Returns the active GridMap, searching under `Level Node` if needed. |
+| `get_block_grid_map()` | `BlockGridMap` | Returns the active GridMap cast as `BlockGridMap`, or `null`. |
 | `get_depth_direction()` | `Vector3` | Returns the current camera depth axis (normalized, Y-flattened). |
 | `get_screen_horizontal_direction()` | `Vector3` | Returns the current camera horizontal axis (normalized, Y-flattened). |
 

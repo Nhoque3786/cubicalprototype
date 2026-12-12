@@ -25,6 +25,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	spring_arm.spring_length = radius
 	spring_arm.collision_mask = 0
+	actual_camera.position.z = radius
 	actual_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	actual_camera.size = orthographic_size
 

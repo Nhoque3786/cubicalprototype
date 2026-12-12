@@ -35,6 +35,7 @@ signal respawned
 @export var safe_ground_time: float = 0.3
 
 var current_state: State = State.IDLE
+var hidden_after_rotation: bool = false
 
 # Components
 var movement: PlayerMovement
@@ -43,6 +44,13 @@ var rip: PlayerRIP
 var animator: PlayerAnimator
 var ghost: PlayerGhost
 var max_fall_speed: float = 0.0
+var _occlusion_ray_query: PhysicsRayQueryParameters3D
+var _occlusion_cache_frame: int = -1
+var _occlusion_cache_pos: Vector3 = Vector3.INF
+var _occlusion_cache_mask: int = -1
+var _occlusion_cache_value: bool = false
+var _occlusion_check_token: int = 0
+var _occlusion_check_pending: bool = false
 
 func _ready() -> void:
 	add_to_group(&"player")
@@ -52,6 +60,8 @@ func _ready() -> void:
 
 	if hyprcore:
 		hyprcore.rotation_finished.connect(_on_rotation_finished)
+		hyprcore.rotation_started.connect(_clear_hidden_after_rotation)
+	respawned.connect(_clear_hidden_after_rotation)
 
 	if not animated_sprite:
 		animated_sprite = find_child("AnimatedSprite3D", true, false) as AnimatedSprite3D
@@ -95,9 +105,11 @@ func _ready() -> void:
 	# Keep the collision box world-aligned: depth (thin axis) always faces the
 	# camera, regardless of how the level is rotated underneath us.
 	_align_to_world()
+	_occlusion_ray_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
+	_occlusion_ray_query.exclude = [get_rid()]
 
 func _physics_process(delta: float) -> void:
-	if rip.check_death():
+	if rip.is_dead():
 		return
 
 	var h_dir: Vector3 = movement.get_screen_horizontal_dir()
@@ -158,9 +170,16 @@ func _physics_process(delta: float) -> void:
 	rip.update_safe_position(is_on_floor_now, delta)
 
 	var is_moving: bool = velocity.length_squared() > 0.01
+	if climb.is_climbing:
+		hidden_after_rotation = false
 	if hyprcore and not hyprcore.is_rotating and not climb.is_climbing:
 		if is_moving or just_landed or did_jump:
 			hyprcore.snap_to_grid(self)
+		if hidden_after_rotation and is_on_floor_now and not _occlusion_check_pending:
+			if not is_occluded():
+				if is_moving or just_landed:
+					hyprcore.snap_forward_to_visible(self)
+				hidden_after_rotation = false
 
 	if animator:
 		var h_vel: float = velocity.dot(h_dir)
@@ -196,6 +215,8 @@ func _update_state(h_dir: Vector3) -> void:
 			current_state = State.IDLE
 
 func _on_rotation_finished() -> void:
+	_cancel_pending_occlusion_check()
+	_invalidate_occlusion_cache()
 	var was_climbing: bool = climb != null and climb.is_climbing
 	# The level (our parent) just spun; cancel the inherited rotation so the
 	# thin side of the collision box keeps facing the camera.
@@ -203,12 +224,69 @@ func _on_rotation_finished() -> void:
 	if movement:
 		movement.update_cached_directions()
 	if was_climbing:
+		hidden_after_rotation = false
 		climb.on_world_rotated()
 	elif hyprcore:
 		# assume_grounded: is_on_floor() is stale right after a rotation
 		# (we haven't run a physics step at the new position yet), so we
 		# force grounded depth priority to avoid floating onto the wrong plane.
-		hyprcore.snap_to_grid(self, true, true)
+		# NEAREST: FRONTMOST would pick the first valid front lane, which after a
+		# quarter turn can be a floor edge away from the wall Cubic stood against.
+		hyprcore.snap_to_grid(self, true, true, Hyprcore.DepthPriority.NEAREST)
+		_evaluate_occlusion_after_physics_frame()
+
+# The rotated GridMap colliders may not be synced in PhysicsServer3D yet, so a
+# raycast right now could still see the pre-rotation layout. Stay hidden in the
+# meantime (blocks safe-spot registration and the reveal snap) and evaluate after
+# one physics step, like PlayerRIP._respawn does.
+func _evaluate_occlusion_after_physics_frame() -> void:
+	if not is_inside_tree():
+		hidden_after_rotation = false
+		return
+	hidden_after_rotation = true
+	_occlusion_check_pending = true
+	var token: int = _occlusion_check_token
+	await get_tree().physics_frame
+	# A newer rotation/respawn owns the state now.
+	if token != _occlusion_check_token:
+		return
+	_occlusion_check_pending = false
+	# Dead or out of the tree: stay hidden; respawned/the reveal check clears it.
+	if not is_inside_tree() or (rip != null and rip.is_dead()):
+		return
+	if climb != null and climb.is_climbing:
+		hidden_after_rotation = false
+		return
+	_invalidate_occlusion_cache()
+	hidden_after_rotation = is_occluded()
+
+func is_occluded() -> bool:
+	if not is_inside_tree():
+		return false
+	var core: Hyprcore = hyprcore if is_instance_valid(hyprcore) else null
+	var ghost_comp: PlayerGhost = ghost if is_instance_valid(ghost) else null
+	var aim_height: float = ghost_comp.aim_height if ghost_comp != null else 0.2
+	var occluder_mask: int = ghost_comp.occluder_mask if ghost_comp != null else (core.collision_mask if core != null else 1)
+	var frame: int = Engine.get_physics_frames()
+	if frame == _occlusion_cache_frame and occluder_mask == _occlusion_cache_mask and global_position.is_equal_approx(_occlusion_cache_pos):
+		return _occlusion_cache_value
+	_occlusion_cache_frame = frame
+	_occlusion_cache_pos = global_position
+	_occlusion_cache_mask = occluder_mask
+	_occlusion_cache_value = Hyprsnap.is_body_occluded(core, self, aim_height, occluder_mask, _occlusion_ray_query)
+	return _occlusion_cache_value
+
+func _invalidate_occlusion_cache() -> void:
+	_occlusion_cache_frame = -1
+
+func _cancel_pending_occlusion_check() -> void:
+	_occlusion_check_token += 1
+	_occlusion_check_pending = false
+
+func _clear_hidden_after_rotation() -> void:
+	_cancel_pending_occlusion_check()
+	hidden_after_rotation = false
+	_invalidate_occlusion_cache()
 
 # Force the body upright/world-aligned. Position still follows the level (so Cubic
 # arcs along with the spin), but the collider never rotates into the depth axis.

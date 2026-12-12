@@ -41,14 +41,59 @@ func grab() -> bool:
 
 	var h_dir: Vector3 = player.movement.get_screen_horizontal_dir() if player.movement != null else Vector3.RIGHT
 	var depth_dir: Vector3 = player.hyprcore.get_depth_direction()
-	for dir: Vector3 in [h_dir, -h_dir, depth_dir, -depth_dir]:
+	for dir: Vector3 in [h_dir, -h_dir]:
 		if dir.is_zero_approx():
 			continue
 		var test_col := KinematicCollision3D.new()
-		if player.test_move(player.global_transform, dir.normalized() * 0.1, test_col):
+		if _probe_grab_direction(dir.normalized(), 0.1, test_col):
 			if _try_grab_collision(grid, test_col):
 				return true
+
+	if not depth_dir.is_zero_approx():
+		var back_dir: Vector3 = -depth_dir.normalized()
+		var back_axis_local: Vector3i = _dominant_grid_axis(grid.global_transform.basis.inverse() * back_dir)
+		var depth_probe_distance: float = _get_surface_probe_distance(grid, back_axis_local, back_dir)
+		var back_col := KinematicCollision3D.new()
+		if _probe_grab_direction(back_dir, depth_probe_distance, back_col):
+			if _try_grab_collision(grid, back_col):
+				var travel: Vector3 = back_col.get_travel()
+				if not travel.is_zero_approx():
+					player.global_position += travel
+				return true
+
+		var front_col := KinematicCollision3D.new()
+		if _probe_grab_direction(depth_dir.normalized(), 0.1, front_col):
+			if _try_grab_collision(grid, front_col):
+				return true
 	return false
+
+func _probe_grab_direction(dir: Vector3, distance: float, collision: KinematicCollision3D) -> bool:
+	var motion: Vector3 = dir * distance
+	if player.test_move(player.global_transform, motion, collision):
+		if collision.get_normal().y <= 0.5:
+			return true
+		var lifted_transform: Transform3D = player.global_transform
+		lifted_transform.origin += Vector3.UP * Hyprsnap.FRONT_SNAP_COLLISION_CLEARANCE
+		return player.test_move(lifted_transform, motion, collision)
+	return false
+
+func _get_surface_probe_distance(grid: BlockGridMap, axis_local: Vector3i, world_axis: Vector3) -> float:
+	var cell_half_extent: float = 0.5 * (
+		absf(axis_local.x) * grid.cell_size.x
+		+ absf(axis_local.y) * grid.cell_size.y
+		+ absf(axis_local.z) * grid.cell_size.z
+	)
+	var body_half_extent: float = maxf(grid.cell_size.x, grid.cell_size.z) * 0.5
+	var collision_shape: CollisionShape3D = player.find_child("CollisionShape3D", true, false) as CollisionShape3D
+	if collision_shape != null and collision_shape.shape is BoxShape3D:
+		var box: BoxShape3D = collision_shape.shape as BoxShape3D
+		var shape_basis: Basis = collision_shape.global_transform.basis.orthonormalized()
+		body_half_extent = 0.5 * (
+			box.size.x * absf(shape_basis.x.dot(world_axis))
+			+ box.size.y * absf(shape_basis.y.dot(world_axis))
+			+ box.size.z * absf(shape_basis.z.dot(world_axis))
+		)
+	return cell_half_extent + body_half_extent + 0.05
 
 func _try_grab_collision(grid: BlockGridMap, collision: KinematicCollision3D) -> bool:
 	if collision == null or collision.get_collider() != grid:
@@ -130,23 +175,7 @@ func _snap_to_grabbed_surface() -> void:
 	if collision_shape == null or collision_shape.shape == null:
 		return
 
-	var cell_half_extent: float = 0.5 * (
-		absf(grab_normal_local.x) * grid.cell_size.x
-		+ absf(grab_normal_local.y) * grid.cell_size.y
-		+ absf(grab_normal_local.z) * grid.cell_size.z
-	)
-	var body_half_extent: float = 0.0
-	if collision_shape.shape is BoxShape3D:
-		var box: BoxShape3D = collision_shape.shape as BoxShape3D
-		var shape_basis: Basis = collision_shape.global_transform.basis.orthonormalized()
-		body_half_extent = 0.5 * (
-			box.size.x * absf(shape_basis.x.dot(world_normal))
-			+ box.size.y * absf(shape_basis.y.dot(world_normal))
-			+ box.size.z * absf(shape_basis.z.dot(world_normal))
-		)
-	else:
-		body_half_extent = maxf(grid.cell_size.x, grid.cell_size.z) * 0.5
-	var probe_distance: float = cell_half_extent + body_half_extent + 0.05
+	var probe_distance: float = _get_surface_probe_distance(grid, grab_normal_local, world_normal)
 	if not player.test_move(player.global_transform, -world_normal * probe_distance, _transition_collision):
 		return
 	if _transition_collision.get_collider() != grid:

@@ -25,8 +25,12 @@ var target_rotation_y_deg: float = 0.0
 @export var snap_speed: float = 0.0
 @export_range(32, 512) var search_depth_radius: int = 32
 enum DepthPriority { NEAREST, FRONTMOST, BEHINDMOST }
+# NEAREST: the continuous movement snap must keep Cubic in his current lane.
+# FRONTMOST drags him to the front-most valid lane, which after a quarter turn
+# can be a floor edge beside the wall he is trying to climb (SIDE climb breaks).
 @export var grounded_depth_priority: DepthPriority = DepthPriority.NEAREST
-@export var airborne_depth_priority: DepthPriority = DepthPriority.BEHINDMOST
+@export var airborne_depth_priority: DepthPriority = DepthPriority.FRONTMOST
+@export_range(0.0, 5.0) var min_camera_snap_distance: float = 1.0
 
 enum WorldSide {NORTH, EAST, SOUTH, WEST}
 @export_group("Orientation State")
@@ -85,18 +89,39 @@ func rotate_world() -> void:
 func set_world_side_instant(side: WorldSide) -> void:
 	Hyprcube.set_world_side_instant(self, side)
 
-func snap_to_grid(body: CharacterBody3D, force_instant: bool = false, assume_grounded: bool = false) -> void:
-	Hyprsnap.snap_to_grid(self, body, force_instant, assume_grounded)
+func snap_to_grid(
+	body: CharacterBody3D,
+	force_instant: bool = false,
+	assume_grounded: bool = false,
+	priority_override: int = Hyprsnap.NO_PRIORITY_OVERRIDE
+) -> void:
+	Hyprsnap.snap_to_grid(self, body, force_instant, assume_grounded, priority_override)
+
+func is_body_occluded(body: CharacterBody3D, aim_height: float, mask: int = -1) -> bool:
+	return Hyprsnap.is_body_occluded(self, body, aim_height, mask)
+
+func find_front_visible_depth(body: CharacterBody3D) -> Variant:
+	return Hyprsnap.find_front_visible_depth(self, body)
+
+func snap_forward_to_visible(body: CharacterBody3D) -> bool:
+	return Hyprsnap.snap_forward_to_visible(self, body)
 
 # --- Shared helpers (used by both Hyprcube and Hyprsnap) -----------------------
 
 func get_grid_map() -> GridMap:
-	if grid_map != null and grid_map.is_inside_tree():
+	if is_instance_valid(grid_map) and grid_map.is_inside_tree():
 		return grid_map
-	if level_node == null:
+	if not is_instance_valid(level_node):
 		return null
-	grid_map = level_node.find_child("GridMap", true, false) as GridMap
-	return grid_map
+	# Do not cache a failed lookup: a level may instance or replace its GridMap
+	# after the first call, so misses must retry on subsequent calls.
+	var found: GridMap = level_node.find_child("GridMap", true, false) as GridMap
+	if found != null:
+		grid_map = found
+		return grid_map
+	if not is_instance_valid(grid_map):
+		grid_map = null
+	return null
 
 func get_block_grid_map() -> BlockGridMap:
 	return get_grid_map() as BlockGridMap

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cqn503nr5wl1t" path="res://System/Hyprcore/Hyprcore.gd" id="1_5tvth"]
 [ext_resource type="PackedScene" uid="uid://bxp62fmgyw0at" path="res://System/Hyprcore/Camera/Camera.tscn" id="2_v8qrm"]
-[ext_resource type="Script" uid="uid://0du7oluuesow" path="res://Things/Blocks/BlockScripts/BlockGridMap.gd" id="3_blkmap"]
+[ext_resource type="Script" uid="uid://0du7oluuesow" path="res://System/GridBlocks/BlockGridMap.gd" id="3_blkmap"]
 
 
 [node name="World" type="Node3D" unique_id=916488818]
